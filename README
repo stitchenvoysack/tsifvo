@@ -1,0 +1,20 @@
+> 📈 **free trading signals — daily picks** — [subscribe here](https://194-242-56-10.sslip.io/m/gh)
+
+# SWTPM - Software TPM Emulator
+
+David Safford safford@us.ibm.com  
+Stefan Berger stefanb@us.ibm.com
+
+The SWTPM package provides TPM emulators with different front-end interfaces to libtpms. These TPM emulators offer socket interfaces (TCP/IP and Unix) and the Linux CUSE interface for creating multiple native /dev/vtpm* devices.
+
+SWTPM also provides several tools for using the TPM emulator, creating certificates for a TPM, and simulating TPM manufacturing by creating a TPM's EK and platform certificates, etc. Please read the READMEs in each tool's directory under src/.
+
+For information about swtpm, please consult the Wiki:
+
+   https://github.com/stefanberger/swtpm/wiki
+
+---
+
+### 📡 Follow
+
+free trading signals — daily picks → https://194-242-56-10.sslip.io/m/gh

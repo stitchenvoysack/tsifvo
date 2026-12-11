@@ -1,0 +1,134 @@
+=head1 NAME
+
+swtpm-create-tpmca - Tool to create a local CA for swtpm_localca
+
+=head1 SYNOPSIS
+
+B<swtpm-create-tpmca [OPTIONS]>
+
+=head1 DESCRIPTION
+
+B<swtpm-create-tpmca> is a tool to create a TPM 2-based CA that can be used by
+B<swtpm_localca> to sign EK and platform certificates. It makes use of the Intel
+pkcs11 driver and its tool (tpm2_ptool).
+
+Since the TPM CA's certificate must be signed by a CA, a root certificate authority
+will also be created and will sign this certificate. The root CA's
+private key and certificate will be located in the same directory as the
+signing key and have the names swtpm-localca-rootca-privkey.pem and
+swtpm-localca-rootca-cert.pem respectively. The environment variable
+SWTPM_ROOTCA_PASSWORD can be set for the password of the root CA's
+private key.
+
+Note: This tool is experimental. See the section on known issues below.
+
+The following options are supported:
+
+=over 4
+
+=item B<--dir dir>
+
+The directory where the keys will be written to. An existing root CA with
+the files I<swtpm-localca-rootca-privkey.pem> and
+I<swtpm-localca-rootca-cert.pem> in this directory will be reused. If
+either one of these files does not exist, a new root CA will be created.
+
+=item B<--overwrite>
+
+Overwrite the contents of the output directory.
+
+=item B<--key-password s>
+
+The new signing key will get this password.
+
+=item B<--outfile filename>
+
+The name of a file where to write the swtpm-localca.conf configuration
+to.
+
+=item B<--owner owner>
+
+The name or uid number of the owner who will own the directory and
+outfile file. This option only has an effect if this swtpm-create-tpmca
+is run by the root user.
+
+=item B<--group group>
+
+The name or gid number of the group who will own the directory and
+outfile file. This option only has an effect if this swtpm-create-tpmca
+is run by the root user.
+
+=item B<--tpm2>
+
+The TPM to use for signing the certificates is a TPM 2 and Intel's TSS stack
+must be running (tpm2-abrmd) along with its PKCS11 module.
+The TPM 2 PKCS11 module must have been initialized using the tpm2_ptool.
+
+The environment variables SWTPM_PKCS11_PIN and SWTPM_PKCS11_SO_PIN should be
+set to hold the PINs. If SWTPM_PKCS11_PIN is not set then the default PIN
+'swtpm-tpmca' will be used. SWTPM_PKCS11_SO_PIN is needed for creating the
+token and must be explicitly set as an environment variable.
+
+=item B<--algorithm algorithm>
+
+The TPM 2 CA's key algorithm. Supported values are rsa2048, rsa3072, ecc256,
+and ecc384. The default is rsa2048.
+
+=item B<--pid primary-object-id>
+
+The primary object id that the tpm2_ptool returns upon 'init'.
+
+=item B<-help, -h, -?>
+
+Display the help screen and exit.
+
+=back
+
+=head1 EXAMPLE
+
+The following example creates an intermediate TPM CA and writes the keys
+into /var/lib/swtpm-localca and the swtpm_localca configuration to
+/etc/swtpm-localca.conf. It can then be used for signing certificates of
+newly created B<swtpm> TPMs.
+
+Start tpm2-abrmd first and then create the TPM key and TPM CA certificate:
+
+ #> sudo systemctl start tpm2-abrmd     # may not be required with recent Intel TPM 2 tools
+ #> sudo tpm2_ptool init
+ action: Created
+ id: 1                   # this is the --pid parameter below
+ #> sudo SWTPM_PKCS11_PIN="mypin 123" SWTPM_PKCS11_SO_PIN=123 /usr/share/swtpm/swtpm-create-tpmca \
+		--dir /var/lib/swtpm-localca \
+		--overwrite \
+		--outfile /etc/swtpm-localca.conf \
+		--group tss \
+		--tpm2 \
+		--pid 1
+ statedir = /var/lib/swtpm-localca
+ signingkey = pkcs11:model=SW%20%20%20TPM\;manufacturer=IBM\;serial=0000000000000000\;token=swtpm-tpmca-1\;id=%31\;object=swtpm-tpmca-key\;type=private
+ issuercert = /var/lib/swtpm-localca/swtpm-localca-tpmca-cert.pem
+ certserial = /var/lib/swtpm-localca/certserial
+ SWTPM_PKCS11_PIN = mypin 123
+
+Note: This also works for non-root users by adapting the --dir and --outfile
+parameters here and below by changing the --dir parameter and adding a --config
+parameter.
+
+To test the above TPM CA, run the following command:
+
+ #> swtpm_localca \
+	--type ek --ek x=11,y=13 \
+	--dir /tmp --vmid test --tpm2 \
+	--tpm-spec-family 2.0 --tpm-spec-revision 146 --tpm-spec-level 00 \
+	--tpm-model swtpm --tpm-version 20170101 --tpm-manufacturer IBM
+
+The --tpm2 in this command indicates that the TPM for which the certificate
+is created is a TPM 2.
+
+=head1 SEE ALSO
+
+B<swtpm_localca>, B<swtpm-localca.conf>
+
+=head1 REPORTING BUGS
+
+Report bugs to Stefan Berger <stefanb@linux.ibm.com>
